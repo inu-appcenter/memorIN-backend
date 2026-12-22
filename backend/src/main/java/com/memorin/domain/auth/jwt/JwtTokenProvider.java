@@ -138,7 +138,8 @@ public class JwtTokenProvider {
         } catch (ExpiredJwtException e) {
             throw new BusinessException(ErrorCode.AUTH_003);
 
-        } catch (JwtException e) {
+        } catch (JwtException | IllegalArgumentException e) {
+            // 토큰이 비어 있으면 jjwt가 JwtException이 아니라 IllegalArgumentException을 던진다(#347).
             throw new BusinessException(ErrorCode.AUTH_004);
         }
     }

@@ -27,7 +27,7 @@ public class FcmTokenController {
 
     @Operation(summary = "FCM 토큰 등록", description = "로그인 사용자의 FCM 디바이스 토큰을 저장/갱신한다.")
     @PostMapping("/token")
-    public ApiResponse<Void> save(@AuthenticationPrincipal UserDetailsImpl userDetails, @RequestBody FcmTokenRequest request) {
+    public ApiResponse<Void> save(@AuthenticationPrincipal UserDetailsImpl userDetails, @RequestBody @Valid FcmTokenRequest request) {
         fcmTokenService.save(userDetails.getUserId(), request);
         return ApiResponse.ok();
     }

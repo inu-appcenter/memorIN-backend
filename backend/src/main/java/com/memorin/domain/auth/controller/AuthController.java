@@ -46,7 +46,7 @@ public class AuthController {
 
     @Operation(summary = "토큰 재발급", description = "Refresh Token으로 새 Access Token을 재발급한다.")
     @PostMapping("/refresh")
-    public ResponseEntity<ApiResponse<LoginResponse>> refresh(@RequestBody RefreshTokenRequest request) {
+    public ResponseEntity<ApiResponse<LoginResponse>> refresh(@RequestBody @Valid RefreshTokenRequest request) {
         return ResponseEntity.ok(ApiResponse.ok(authService.reissue(request.refreshToken())));
     }
 

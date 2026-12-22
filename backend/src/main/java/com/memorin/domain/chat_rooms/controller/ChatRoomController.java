@@ -36,7 +36,7 @@ public class ChatRoomController {
             1:1 채팅방이 존재하는 사람과는 이미 존재하는 경우 새롭게 만들 수 없음.
             존재하는 경우의 요청은 기존의 방을 응답하여 처리함.""")
     @PostMapping("/direct")
-    public ResponseEntity<ApiResponse<ChatRoomResponse>> createDirectRoom(@RequestBody CreateDirectRoomRequest request,
+    public ResponseEntity<ApiResponse<ChatRoomResponse>> createDirectRoom(@RequestBody @Valid CreateDirectRoomRequest request,
                                              @AuthenticationPrincipal UserDetailsImpl userDetails) {
         ChatRoomResponse response = chatRoomService.createDirectRoom(userDetails.getUserId(), request.targetUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response));

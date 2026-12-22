@@ -38,6 +38,16 @@ class JwtTokenSecurityTest {
     private static final String SECRET = "security-test-secret-must-be-at-least-32-bytes";
 
     @Test
+    void 빈_토큰은_500이_아니라_AUTH_004로_거절한다() {
+        for (String empty : new String[]{"", " "}) {
+            assertThatThrownBy(() -> provider().validateAccessToken(empty))
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.AUTH_004);
+        }
+    }
+
+    @Test
     void access_and_refresh_tokens_are_distinguished_by_typ_claim() {
         JwtTokenProvider provider = provider();
         UUID userId = UUID.randomUUID();
