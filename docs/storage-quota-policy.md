@@ -67,6 +67,7 @@ presigned PUT URL은 `Content-Length`를 서명 헤더에 넣으므로(#296), �
 
 - **소프트 삭제된 게시물**: `posts.deleted_at`이 유예 기간(기본 7일)을 넘긴 게시물의 `post_media`가 대상이다. 오브젝트를 지운 뒤 `post_media` 행을 하드 삭제한다.
 - **첨부 교체**: `PostService.update`가 `post_media` 행을 하드 삭제하기 전에 `file_key`를 `media_deletion_queue`에 남기고, 배치가 같은 유예 기간 후 회수한다.
+- **프로필 이미지 교체·삭제**: `UserService.updateMyProfile`이 이전 키를 `media_deletion_queue`에 남기고, 같은 배치가 유예 기간 후 회수한다. 프로필 이미지는 아직 사용량 합산에 들어가지 않는다(#313).
 - MinIO 삭제에 성공한 뒤에만 DB 행을 지운다. 실패하면 행이 남아 다음 주기에 재시도한다.
 - 같은 `file_key`를 살아 있는 게시물이 쓰고 있으면 오브젝트는 건드리지 않고 행만 지운다.
 - 한 주기에 `batch-size`개까지만 처리한다. `STORAGE_MEDIA_GC_ENABLED=false`로 끌 수 있다.

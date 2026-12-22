@@ -4,6 +4,8 @@ import com.memorin.domain.users.dto.*;
 import com.memorin.domain.follows.entity.Follow_state;
 import com.memorin.domain.follows.entity.Follows;
 import com.memorin.domain.follows.repository.FollowRepository;
+import com.memorin.domain.media_deletion.entity.MediaDeletionQueue;
+import com.memorin.domain.media_deletion.repository.MediaDeletionQueueRepository;
 import com.memorin.domain.users.entity.User;
 import com.memorin.domain.users.repository.UserRepository;
 import com.memorin.domain.auth.repository.RefreshTokenRepository;
@@ -48,6 +50,7 @@ public class UserService {
     private final ApplicationEventPublisher eventPublisher;
     private final UserMediaDeletionService userMediaDeletionService;
     private final MediaUploadCommitService mediaUploadCommitService;
+    private final MediaDeletionQueueRepository mediaDeletionQueueRepository;
 
     // PostService.normalizeSize와 같은 규칙. 클라이언트가 size=100000을 보내면 그대로
     // PageRequest에 실려 100만 행을 로드하고, size=-1이면 PageRequest.of가 예외를 던져 500이 된다.
@@ -128,8 +131,13 @@ public class UserService {
 
     public MyPageResponseDto updateMyProfile(UUID userId, UpdateMyProfileRequest request) {
         request.validate();
-        User user = userRepository.findByIdAndDeletedAtIsNull(userId)
+        // 이미지를 바꿀 때는 행을 잠그고 이전 키를 읽는다. 잠그지 않으면 동시에 온 두 요청이 같은 이전 키를
+        // 읽어, 먼저 저장된 이미지의 키가 대기열에 남지 않고 사라진다(#313).
+        User user = (request.hasProfileImageKey()
+                ? userRepository.findByIdForUpdate(userId).filter(found -> found.getDeletedAt() == null)
+                : userRepository.findByIdAndDeletedAtIsNull(userId))
             .orElseThrow(() -> new BusinessException(ErrorCode.USER_001));
+        String previousImageKey = user.getProfileImageKey();
 
         if (request.hasProfileImageKey() && !request.profileImageKey().isNull()) {
             mediaUploadCommitService.commitUpload(userId, request.profileImageKeyValue());
@@ -140,6 +148,11 @@ public class UserService {
             request.bioValue(), request.hasBio(),
             request.profileImageKeyValue(), request.hasProfileImageKey()
         );
+
+        if (request.hasProfileImageKey() && previousImageKey != null) {
+            // 오브젝트는 정리 배치(DeletedMediaCleanupJob)가 유예 기간 후 지운다.
+            mediaDeletionQueueRepository.save(MediaDeletionQueue.of(previousImageKey));
+        }
 
         return new MyPageResponseDto(
             user.getId(), user.getEmail(), user.getUsername(), user.getDisplayName(), user.getBio(),
