@@ -104,7 +104,7 @@ services:
       # TODO: 건희님 작업 이후 채우기
       # 서비스 배포 시에는 랜덤 256비트 문자열 사용
       # 비어 있으면 compose 단계에서 멈춘다. 예시 값·32바이트 미만은 백엔드가 기동을 거부한다.
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET을 .env에 설정하세요 (예: openssl rand -base64 48)}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET을 .env에 설정하세요 (예:openssl rand -base64 48)}
       JWT_ACCESS_EXPIRY_MS: ${JWT_ACCESS_EXPIRY_MS:-900000}
       JWT_REFRESH_EXPIRY_MS: ${JWT_REFRESH_EXPIRY_MS:-604800000}
       STORAGE_QUOTA_DEFAULT_LIMIT_BYTES: ${STORAGE_QUOTA_DEFAULT_LIMIT_BYTES:-1073741824}

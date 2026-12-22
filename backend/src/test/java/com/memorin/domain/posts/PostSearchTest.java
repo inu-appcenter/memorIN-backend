@@ -75,7 +75,7 @@ class PostSearchTest extends PostgresTestSupport {
     }
 
     private String contentWith(String... occurrences) {
-        return "[\"" + String.join(" ", occurrences) + "\"]";
+        return "[{\"text\":\"" + String.join(" ", occurrences) + "\"}]";
     }
 
     @Test
@@ -439,5 +439,45 @@ class PostSearchTest extends PostgresTestSupport {
         assertThat(result.items())
             .as("팔로우 관계가 없으면 FRIENDS 공개 글은 검색에 나오면 안 된다")
             .isEmpty();
+    }
+
+    @Test //
+    void 검색어는_본문_텍스트에만_매칭되고_JSON_키_이름이나_구조_문자에는_매칭되지_않는다() {
+        String marker = uniqueMarker();
+        UUID[] result = tx.execute(status -> {
+            User owner = persistUser("owner" + UUID.randomUUID().toString().substring(0, 6));
+            // 둘 다 raw JSON에는 "text" 키, 중괄호, 따옴표가 들어있지만,
+            // 실제 본문 텍스트에 "hello"라는 단어가 들어있는 건 1번째뿐이다.
+            Post withHello = persistPost(owner, contentWith(marker + "hello"), VisibilityType.PUBLIC, TimeslotType.AM,
+                LocalDate.of(2030, 11, 1), 0, List.of());
+            Post withoutHello = persistPost(owner, contentWith(marker + "goodbye"), VisibilityType.PUBLIC, TimeslotType.AM,
+                LocalDate.of(2030, 11, 1), 0, List.of());
+            em.flush();
+            return new UUID[]{owner.getId(), withHello.getId(), withoutHello.getId()};
+        });
+        UUID ownerId = result[0];
+        UUID withHelloId = result[1];
+        UUID withoutHelloId = result[2];
+
+        PostListResponse helloResult = postService.search(
+            ownerId, new PostSearchRequest(marker + "hello", null, null, null), null, 20);
+        assertThat(helloResult.items())
+            .extracting(PostSummaryResponse::postId)
+            .as("실제 본문 텍스트에 포함된 keyword는 정상적으로 매칭돼야 한다")
+            .containsExactly(withHelloId);
+
+        // JSON 구조 문자("{", "\"")나 키 이름("text")으로는 이 테스트가 만든 게시물 중
+        // 아무것도 찾히면 안 된다 — content::text 전체를 검색 대상으로 삼던 예전 버그라면 둘 다 걸린다.
+        for (String structuralKeyword : List.of("text", "\"", "{")) {
+            PostListResponse structuralResult = postService.search(
+                ownerId, new PostSearchRequest(structuralKeyword, null, null, null), null, 50);
+            List<UUID> matchedKnownIds = structuralResult.items().stream()
+                .map(PostSummaryResponse::postId)
+                .filter(id -> id.equals(withHelloId) || id.equals(withoutHelloId))
+                .toList();
+            assertThat(matchedKnownIds)
+                .as("구조 문자/키 이름 '%s'는 본문 텍스트가 아니므로 매칭되면 안 된다", structuralKeyword)
+                .isEmpty();
+        }
     }
 }
