@@ -18,6 +18,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -49,11 +50,12 @@ class ChatRoomListQueryCountTest extends PostgresTestSupport {
     @PersistenceContext
     private EntityManager em;
 
-    // roomCount개의 그룹 방을 만들고 전부 owner로 참여시킨다. 방마다 상대가 보낸 안읽은
-    // 메시지를 하나씩 심어 unreadCount·lastMessage 계산이 쿼리 수에 영향을 주지 않는지도 함께 잰다.
-    // 그 사용자의 id를 반환.
     private UUID seedRooms(String tag, int roomCount) {
-        return tx.execute(status -> {
+        UUID[] ownerId = new UUID[1];
+        UUID[] senderId = new UUID[1];
+        List<UUID> roomIds = new ArrayList<>();
+
+        tx.execute(status -> {
             User owner = new User(tag + "@memorin.test", "hash", tag, tag, null);
             User sender = new User(tag + "-sender@memorin.test", "hash", tag + "-sender", tag + "-sender", null);
             em.persist(owner);
@@ -62,11 +64,29 @@ class ChatRoomListQueryCountTest extends PostgresTestSupport {
                 ChatRooms room = ChatRooms.createGroup("%s-room-%d".formatted(tag, i));
                 em.persist(room);
                 em.persist(ChatRoomMembers.ofOwner(room, owner));
-                em.persist(Messages.createText(room, sender, "{\"type\":\"TEXT\",\"text\":\"hi\"}"));
+                roomIds.add(room.getId());
             }
             em.flush();
-            return owner.getId();
+            ownerId[0] = owner.getId();
+            senderId[0] = sender.getId();
+            return null;
         });
+
+        // 멤버 생성(joined_at)과 메시지 발송(sent_at)을 반드시 별도 트랜잭션으로 분리한다.
+        // Postgres now()/CURRENT_TIMESTAMP는 트랜잭션 시작 시각을 반환하므로 같은 트랜잭션
+        // 안에서 둘 다 찍으면 완전히 같은 값이 되어, 아래 unread 집계 쿼리의
+        //   m.sent_at > GREATEST(crm.last_read_at, crm.joined_at)
+        // 조건이 항상 거짓이 된다 — 실제로 unreadCount가 1이어야 할 상황에서 0이 나온 원인.
+        tx.execute(status -> {
+            User sender = em.getReference(User.class, senderId[0]);
+            for (UUID roomId : roomIds) {
+                ChatRooms room = em.getReference(ChatRooms.class, roomId);
+                em.persist(Messages.createText(room, sender, "{\"type\":\"TEXT\",\"text\":\"hi\"}"));
+            }
+            return null;
+        });
+
+        return ownerId[0];
     }
 
     private long countQueriesForRooms(UUID userId, int expected) {

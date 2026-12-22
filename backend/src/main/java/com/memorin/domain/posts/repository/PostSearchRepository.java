@@ -61,7 +61,7 @@ public class PostSearchRepository {
 
         if (condition.keyword() != null && !condition.keyword().isBlank()) {
             String normalized = condition.keyword().trim().toLowerCase();
-            sql.append(" AND LOWER(p.content::text) LIKE :keywordPattern ESCAPE '\\'");
+            sql.append(" AND LOWER(COALESCE(p.content_text, '')) LIKE :keywordPattern ESCAPE '\\'");
             params.put("keywordPattern", "%" + escapeLikePattern(normalized) + "%");
             params.put("keywordRaw", normalized);
         }
@@ -133,8 +133,9 @@ public class PostSearchRepository {
     }
 
     private String keywordAccuracyExpr(String alias) {
-        return "((LENGTH(LOWER(" + alias + ".content::text)) - LENGTH(REPLACE(LOWER(" + alias + ".content::text), :keywordRaw, ''))) " +
-            "/ GREATEST(LENGTH(:keywordRaw), 1))";
+        String text = "LOWER(COALESCE(" + alias + ".content_text, ''))";
+        return "((LENGTH(" + text + ") - LENGTH(REPLACE(" + text + ", :keywordRaw, ''))) "
+            + "/ GREATEST(LENGTH(:keywordRaw), 1))";
     }
 
     private String tagAccuracyExpr(String alias) {

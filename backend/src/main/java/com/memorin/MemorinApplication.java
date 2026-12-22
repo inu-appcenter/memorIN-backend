@@ -13,4 +13,5 @@ public class MemorinApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(MemorinApplication.class, args);
 	}
+
 }
