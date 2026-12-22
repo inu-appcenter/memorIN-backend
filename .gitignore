@@ -40,6 +40,9 @@ bin/
 ### macOS ###
 .DS_Store
 **/.DS_Store
+# Finder/iCloud 동기화가 만드는 "파일 2.java", "폴더 2" 같은 중복 사본
+* [2-9].*
+* [2-9]
 
 ### Logs ###
 *.log
