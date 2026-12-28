@@ -60,7 +60,7 @@ dependencies {
 
 	// API 문서 (Swagger UI + OpenAPI 3)
 	// 컨트롤러가 늘어날 때마다 명세가 자동 축적되도록 미리 붙여둔다.
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.10.2'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.10.3'
 
 	// Security
 	implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -84,7 +84,7 @@ dependencies {
 	implementation 'io.hypersistence:hypersistence-utils-hibernate-63:3.16.1'
 
 	// UUID v7 생성기 (Java 기본 java.util.UUID는 v4까지만 지원 → 시간순 정렬되는 v7 발급용)
-	implementation 'com.fasterxml.uuid:java-uuid-generator:5.2.0'
+	implementation 'com.fasterxml.uuid:java-uuid-generator:5.2.1'
 
 	// Lombok
 	compileOnly 'org.projectlombok:lombok'
